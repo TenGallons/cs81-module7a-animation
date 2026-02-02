@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Loading Animation Simulator</title>
+</head>
+
+<!--
+Creative idea (comment):
+Add a sound effect at the end (a short chime) and a subtle background color change during the animation.
+-->
+
+<body style="font-family: monospace; text-align: center; padding-top: 100px; background-color: #f4f4f4;">
+
+  <!-- This element is updated every tick to show the current animation frame -->
+  <div id="loader" style="font-size: 2rem; margin-bottom: 20px;">Loading...</div>
+
+  <!-- This element shows the status text and gets updated when finished -->
+  <div id="status" style="margin-bottom: 12px;">Please wait</div>
+
+  <!-- New feature: show progress so the user can see timing over multiple cycles -->
+  <div id="progress" style="margin-bottom: 18px;">Progress: 0%</div>
+
+  <!-- New feature: controls to start/stop and change speed -->
+  <button id="toggleBtn" style="padding: 8px 12px; margin-right: 8px;">Pause</button>
+  <button id="restartBtn" style="padding: 8px 12px;">Restart</button>
+
+  <div style="margin-top: 18px;">
+    <label for="speed">Speed (ms):</label>
+    <input id="speed" type="number" value="500" min="100" step="50" style="width: 90px;">
+  </div>
+
+  <script>
+    // Global variables so the buttons can control the running interval
+    let intervalId = null;     // Stores the setInterval id so we can clearInterval later
+    let paused = false;        // Tracks whether the animation is paused
+
+    function runLoadingAnimation() {
+      // Grab DOM elements by ID so we can update their text
+      const loader = document.getElementById("loader");
+      const status = document.getElementById("status");
+      const progress = document.getElementById("progress");
+      const speedInput = document.getElementById("speed");
+
+      // frames is the list of "images" we cycle through, one per timer tick
+      const frames = ["⏳", "⌛", ".", "..", "..."];
+
+      // index controls which frame is shown next
+      let index = 0;
+
+      // cycleCount increases after we complete one full pass through frames
+      let cycleCount = 0;
+
+      // maxCycles controls when we stop and mark "Done!"
+      const maxCycles = 10;
+
+      // Helper: stop the timer safely (this is why we store intervalId globally)
+      function stopInterval() {
+        if (intervalId !== null) {
+          clearInterval(intervalId); // clearInterval stops the asynchronous looping created by setInterval
+          intervalId = null;
+        }
+      }
+
+      // Reset UI before starting
+      loader.textContent = "Loading...";
+      status.textContent = "Please wait";
+      progress.textContent = "Progress: 0%";
+      document.body.style.backgroundColor = "#f4f4f4"; // background reset
+
+      // Read the user-selected speed (ms) for setInterval timing
+      const delayMs = Number(speedInput.value) || 500;
+
+      // setInterval creates an asynchronous loop that runs every delayMs milliseconds
+      intervalId = setInterval(() => {
+        // If paused, do nothing this tick (interval still exists, but no state changes happen)
+        if (paused) return;
+
+        // Update the loader element with the next frame
+        loader.textContent = frames[index % frames.length];
+
+        // Move to the next frame for the next tick
+        index++;
+
+        // When we reach the end of the frames array, we completed a full cycle
+        if (index % frames.length === 0) {
+          cycleCount++;
+
+          // New feature: change the background slightly each cycle so the timing is visible
+          // This visual change makes the asynchronous loop easier to "feel" as time passes
+          const shade = 244 - (cycleCount * 8); // simple fade effect
+          const clamped = Math.max(210, shade);
+          document.body.style.backgroundColor = `rgb(${clamped}, ${clamped}, ${clamped})`;
+        }
+
+        // New feature: progress percent based on cycles completed
+        const percent = Math.min(100, Math.round((cycleCount / maxCycles) * 100));
+        progress.textContent = "Progress: " + percent + "%";
+
+        // When we hit maxCycles, stop the loop and set final UI state
+        if (cycleCount >= maxCycles) {
+          stopInterval();                 // stop the interval so the loop no longer runs
+          loader.textContent = "✅";       // final frame
+          status.textContent = "Done!";    // final status
+          progress.textContent = "Progress: 100%";
+        }
+      }, delayMs);
+    }
+
+    // Button: pause/resume (demonstrates controlling behavior without stopping the interval)
+    document.getElementById("toggleBtn").addEventListener("click", () => {
+      paused = !paused;
+      document.getElementById("toggleBtn").textContent = paused ? "Resume" : "Pause";
+    });
+
+    // Button: restart (stops any existing loop, then starts a fresh one)
+    document.getElementById("restartBtn").addEventListener("click", () => {
+      paused = false;
+      document.getElementById("toggleBtn").textContent = "Pause";
+      if (intervalId !== null) {
+        clearInterval(intervalId);
+        intervalId = null;
+      }
+      runLoadingAnimation();
+    });
+
+    // Auto-run once on page load
+    runLoadingAnimation();
+  </script>
+
+</body>
+</html>
